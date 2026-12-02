@@ -56,11 +56,16 @@ run)
         pid=${f#/proc/}
         pid=${pid%/cmdline}
         name=$(cat "/proc/$pid/comm" 2>/dev/null || echo '?')
+        name=${name//[[:space:]]/_}       # one word, so the columns below hold
         stage=$name
-        # The program the arguments ask for, read as a yes or no and never kept.
-        if tr '\0' '\n' < "/proc/$pid/cmdline" 2>/dev/null | grep -qxE '(.*/)?redis-server'; then
-          name=redis-server
-        fi
+        # Only the three names that start-up wears, and only when the arguments
+        # ask for redis-server (a yes or no, never kept).
+        case $stage in
+        docker-entrypoi|setpriv|redis-server)
+          if tr '\0' '\n' < "/proc/$pid/cmdline" 2>/dev/null | grep -qxE '(.*/)?redis-server'; then
+            name=redis-server
+          fi ;;
+        esac
         age=-1
         if stat=$(cat "/proc/$pid/stat" 2>/dev/null) && read -r up _ < /proc/uptime; then
           read -ra fields <<<"${stat##*) }"
@@ -93,7 +98,7 @@ judge)
   if [ "$window" -gt 0 ]; then
     echo "redis-server's own start-up arguments, before it overwrote them: $window reads ($(awk '$2 == "redis-server" && $3 >= 0 && $3 < 200 {print $1}' "$state/hits" | sort -u | wc -l) processes, all under two seconds old; seen as: $(awk '$2 == "redis-server" && $3 >= 0 && $3 < 200 {print $4}' "$state/hits" | sort | uniq -c | awk '{printf "%s%s x%s", sep, $2, $1; sep=", "}'))"
   fi
-  others=$(awk '!($2 == "redis-server" && $3 >= 0 && $3 < 200) {print $2}' "$state/hits" 2>/dev/null | sort | uniq -c || true)
+  others=$(awk '!($2 == "redis-server" && $3 >= 0 && $3 < 200) {print $2 "/" $4}' "$state/hits" 2>/dev/null | sort | uniq -c || true)
   if [ -n "$others" ]; then
     echo "FAIL: a secret value was on these processes' command lines (reads, name):"
     echo "$others"
