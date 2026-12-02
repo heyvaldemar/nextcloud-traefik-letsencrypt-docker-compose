@@ -7,7 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-_(no unreleased changes yet)_
+### Fixed
+
+- **The command-line check no longer fails on a Redis that is only starting.** CI watches every process's command line for the Redis password. Redis overwrites its own arguments a moment after it starts, and that moment is one process under three names (the image's entrypoint script, `setpriv`, then `redis-server`, each an `exec` of the one before, the same pid with the same arguments). The check excused only the last name, so a read that landed on the first two failed the run, now and then. It now recognises the process by the program its arguments ask for, still only when it is under two seconds old; an older one, or any process that is not starting `redis-server`, fails as before. Found by reading the failing run, not by raising a timeout.
 
 ## [2.1.28] - 2026-11-27
 
