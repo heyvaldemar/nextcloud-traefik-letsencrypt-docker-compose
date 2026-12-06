@@ -62,7 +62,7 @@ run)
         # ask for redis-server (a yes or no, never kept).
         case $stage in
         docker-entrypoi|setpriv|redis-server)
-          if tr '\0' '\n' < "/proc/$pid/cmdline" 2>/dev/null | grep -qxE '(.*/)?redis-server'; then
+          if tr '\0' '\n' < "/proc/$pid/cmdline" 2>/dev/null | grep -xE '(.*/)?redis-server' >/dev/null; then
             name=redis-server
           fi ;;
         esac

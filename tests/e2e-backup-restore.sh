@@ -130,7 +130,7 @@ post_marker_backup() {
     f=$(backups_sh "find ${BACKUPS_PATH} -name '${BACKUP_PREFIX}-*${BACKUP_EXT}' -newer ${BACKUPS_PATH}/.e2e-marker-stamp 2>/dev/null | sort | head -1")
     # a file that exists is not yet a backup: the loop may still be writing it,
     # so wait for the "backup OK" log line that names it
-    if [[ -n "$f" ]] && docker logs "$BACKUPS_CONTAINER" 2>&1 | grep -qF "backup OK: $f"; then echo "$f"; return 0; fi
+    if [[ -n "$f" ]] && docker logs "$BACKUPS_CONTAINER" 2>&1 | grep -F "backup OK: $f" >/dev/null; then echo "$f"; return 0; fi
     [[ $elapsed -lt $CYCLE_WAIT ]] || return 1
     sleep 5; elapsed=$((elapsed + 5))
   done
@@ -163,7 +163,7 @@ test_env_required() {
   local out
   out=$(env -i PATH="$PATH" HOME="$HOME" docker compose -f "$DOCKER_COMPOSE_FILE" config 2>&1 || true)
   mv .env.bak .env
-  echo "$out" | grep -qiE "set in \.env|required|is not set" && return 0
+  echo "$out" | grep -iE "set in \.env|required|is not set" >/dev/null && return 0
   fail "expected a required-variable error from docker compose config"
 }
 
@@ -190,7 +190,7 @@ test_backup_content_valid() {
   # empty apart from the marker table.
   local newest
   newest=$(post_marker_backup) || { fail "no backup taken after the marker within ${CYCLE_WAIT}s"; return 1; }
-  backups_sh "gunzip -c $newest | head -5" | grep -qE "$DUMP_HEADER" || { fail "expected dump header ($DUMP_HEADER) at the top of $newest"; return 1; }
+  backups_sh "gunzip -c $newest | head -5" | grep -E "$DUMP_HEADER" >/dev/null || { fail "expected dump header ($DUMP_HEADER) at the top of $newest"; return 1; }
   # the preamble (types, functions, SET lines) can run long - search the whole dump
   backups_sh "gunzip -c $newest | grep -m1 -qE '$DUMP_CONTENT'" || { fail "expected $DUMP_CONTENT somewhere in $newest"; return 1; }
 }
