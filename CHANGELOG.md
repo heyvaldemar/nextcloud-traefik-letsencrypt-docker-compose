@@ -7,7 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-_(no unreleased changes yet)_
+### Changed
+
+- **`nextcloud:35.0.3` moved to `nextcloud:35.0.4`.** The freshness check reported the lag; the deploy job booted the stack on the new image before this landed.
 
 ## [2.1.31] - 2026-12-11
 
